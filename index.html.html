@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vibe - Short Form Video</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #FF0050;
+            --secondary: #00F2EA;
+            --bg-dark: #000000;
+            --surface: #121212;
+            --surface-light: #1E1E1E;
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.6);
+            --border: rgba(255, 255, 255, 0.1);
+            --error: #ff4444;
+            --success: #00d26a;
+        }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .app-container {
+            height: 100vh;
+            width: 100vw;
+            max-width: 480px;
+            margin: 0 auto;
+            position: relative;
+            background: var(--bg-dark);
+        }
+
+        /* Toast System */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            z-index: 10000;
+            opacity: 0;
+            transition: all 0.3s;
+            max-width: 90%;
+            text-align: center;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .toast.error { background: var(--error); color: white; }
+        .toast.success { background: var(--success); color: black; }
+        .toast.info { background: var(--secondary); color: black; }
+
+        /* Auth Screen */
+        .auth-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 30px;
+        }
+
+        .auth-screen.hidden { display: none; }
+
+        .logo-large {
+            font-size: 72px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -2px;
+        }
+
+        .tagline {
+            color: var(--text-secondary);
+            margin-bottom: 40px;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .auth-box {
+            width: 100%;
+            max-width: 360px;
+            background: var(--surface);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(0,0,0,0.3);
+            color: var(--text-primary);
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .input-field:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(255,0,80,0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 12px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #ff2b55);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255,0,80,0.4);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-dev {
+            background: linear-gradient(135deg, var(--secondary), #00d4d0);
+            color: black;
+            font-weight: 800;
+            box-shadow: 0 4px 15px rgba(0,242,234,0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255,0,80,0.6);
+        }
+
+        .btn-dev:hover {
+            box-shadow: 0 6px 20px rgba(0,242,234,0.5);
+        }
+
+        .auth-links {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .auth-links a {
+            color: var(--secondary);
+            cursor: pointer;
+            font-weight: 600;
+            margin: 0 10px;
+        }
+
+        .hidden { display: none !important; }
+
+        /* Main App Layout */
+        .top-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 50px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+            z-index: 100;
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        .top-nav-item {
+            color: var(--text-secondary);
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .top-nav-item.active {
+            color: white;
+        }
+
+        .top-nav-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 3px;
+            background: white;
+            border-radius: 2px;
+        }
+
+        .view {
+            display: none;
+            height: 100vh;
+            overflow-y: auto;
+            padding-top: 50px;
+            padding-bottom: 70px;
+        }
+
+        .view.active { display: block; }
+
+        /* Feed */
+        .feed-container {
+            height: 100%;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scrollbar-width: none;
+        }
+
+        .feed-container::-webkit-scrollbar { display: none; }
+
+        .video-item {
+            height: 100vh;
+            scroll-snap-align: start;
+            position: relative;
+            background: #000;
+        }
+
+        .video-player {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            padding-bottom: 100px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.9));
+        }
+
+        .video-meta {
+            margin-bottom: 20px;
+        }
+
+        .username {
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .verified-badge {
+            color: var(--secondary);
+            font-size: 14px;
+            background: rgba(0, 242, 234, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid var(--secondary);
+        }
+
+        .caption {
+            font-size: 15px;
+            line-height: 1.4;
+            margin-bottom: 10px;
+        }
+
+        .actions-sidebar {
+            position: absolute;
+            right: 8px;
+            bottom: 100px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            z-index: 20;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+
+        .action-icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .action-btn.liked .action-icon {
+            color: var(--primary);
+            animation: heartbeat 0.3s;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+        }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 100;
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .nav-item.active { color: white; }
+        .nav-icon { font-size: 24px; }
+
+        .nav-item.upload {
+            position: relative;
+            top: -10px;
+        }
+
+        .upload-btn {
+            width: 45px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: black;
+            font-size: 20px;
+        }
+
+        /* Profile */
+        .profile-header {
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 3px solid var(--primary);
+            margin-bottom: 15px;
+            object-fit: cover;
+        }
+
+        .profile-name {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .profile-handle {
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .verified-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: linear-gradient(135deg, var(--secondary), #00d4d0);
+            color: black;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 15px;
+        }
+
+        .profile-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn-small {
+            padding: 8px 20px;
+            border-radius: 6px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-dark {
+            background: var(--surface-light);
+            color: white;
+        }
+
+        .btn-light {
+            background: white;
+            color: black;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px 0;
+            border-top: 1px solid var(--border);
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+        }
+
+        .grid-item {
+            aspect-ratio: 3/4;
+            background: var(--surface);
+            position: relative;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .grid-item video, .grid-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Dev Dashboard */
+        .dev-dashboard {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg-dark);
+            z-index: 1000;
+            overflow-y: auto;
+            padding: 20px;
+            display: none;
+        }
+
+        .dev-dashboard.active { display: block; }
+
+        .dev-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 20px 0;
+            border-bottom: 2px solid var(--primary);
+        }
+
+        .dev-title {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--secondary);
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--surface), var(--surface-light));
+            padding: 20px;
+            border-radius: 16px;
+            margin-bottom: 15px;
+            border: 1px solid var(--border);
+        }
+
+        .stat-card h3 {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .stat-card .number {
+            font-size: 36px;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .user-list {
+            margin-top: 30px;
+        }
+
+        .user-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: var(--surface);
+            border-radius: 12px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .user-item img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            margin-right: 15px;
+        }
+
+        .user-info {
+            flex: 1;
+        }
+
+        .user-name {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .user-email {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .badge-dev {
+            background: var(--secondary);
+            color: black;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .badge-verified {
+            background: #1DA1F2;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .delete-user {
+            background: var(--error);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        /* Upload Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 500;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active { display: flex; }
+
+        .modal-content {
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .upload-area {
+            width: 100%;
+            height: 300px;
+            border: 2px dashed var(--text-secondary);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: 0.3s;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: rgba(255,0,80,0.05);
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 32px;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* Verified Badge in Lists */
+        .username-verified {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .verified-icon {
+            color: #1DA1F2;
+            font-size: 16px;
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Auth Screen -->
+    <div class="auth-screen" id="authScreen">
+        <div class="logo-large">VIBE</div>
+        <div class="tagline">Create. Share. Connect.</div>
+
+        <div class="auth-box" id="loginBox">
+            <div class="input-group">
+                <label>Username or Email</label>
+                <input type="text" class="input-field" id="loginEmail" placeholder="Enter username">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" class="input-field" id="loginPassword" placeholder="••••••••">
+            </div>
+            <button class="btn btn-primary" onclick="login()">Log In</button>
+            <button class="btn btn-secondary" onclick="showRegister()">Create Account</button>
+            
+            <div style="margin-top: 15px; text-align: center;">
+                <button class="btn btn-dev" onclick="devAutoLogin()">🔑 DEV LOGIN (jayjay67)</button>
+            </div>
+            
+            <div class="auth-links">
+                <a onclick="forgotPassword()">Forgot password?</a>
+            </div>
+        </div>
+
+        <div class="auth-box hidden" id="registerBox">
+            <div class="input-group">
+                <label>Full Name</label>
+                <input type="text" class="input-field" id="regName" placeholder="John Doe">
+            </div>
+            <div class="input-group">
+                <label>Email / Username</label>
+                <input type="text" class="input-field" id="regEmail" placeholder="Choose a username">
+            </div>
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" class="input-field" id="regPassword" placeholder="Min 6 characters">
+            </div>
+            <button class="btn btn-primary" onclick="register()">Sign Up</button>
+            <button class="btn btn-secondary" onclick="showLogin()">Back to Login</button>
+        </div>
+    </div>
+
+    <!-- Dev Dashboard -->
+    <div class="dev-dashboard" id="devDashboard">
+        <div class="dev-header">
+            <div class="dev-title">🛠️ DEVELOPER CONTROL CENTER</div>
+            <button class="btn btn-light" onclick="closeDevPanel()" style="width: auto;">Close</button>
+        </div>
+
+        <div class="stat-card">
+            <h3>Total Registered Users</h3>
+            <div class="number" id="devUserCount">0</div>
+        </div>
+
+        <div class="stat-card">
+            <h3>Total Videos Uploaded</h3>
+            <div class="number" id="devVideoCount">0</div>
+        </div>
+
+        <div class="stat-card">
+            <h3>Storage Used</h3>
+            <div class="number" id="devStorage">0 MB</div>
+        </div>
+
+        <div class="user-list" id="devUserList">
+            <h3>User Management</h3>
+        </div>
+
+        <button class="btn btn-primary" style="margin-top: 20px; background: var(--error);" onclick="clearAllData()">
+            ⚠️ DELETE ALL DATA
+        </button>
+    </div>
+
+    <!-- Upload Modal -->
+    <div class="modal" id="uploadModal">
+        <button class="close-modal" onclick="closeUpload()">×</button>
+        <div class="modal-content">
+            <h2 style="margin-bottom: 20px;">Upload Video</h2>
+            <div class="upload-area" onclick="document.getElementById('videoFile').click()">
+                <div style="font-size: 48px; margin-bottom: 10px;">📹</div>
+                <div>Click to select video</div>
+                <div style="font-size: 13px; color: var(--text-secondary); margin-top: 10px;">Max 50MB</div>
+            </div>
+            <input type="file" id="videoFile" accept="video/*" style="display: none;" onchange="processVideoUpload(this)">
+            <div id="uploadStatus"></div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div class="app-container hidden" id="mainApp">
+        
+        <div class="top-nav" id="topNav">
+            <div class="top-nav-item" onclick="setTab(this, 'live')">LIVE</div>
+            <div class="top-nav-item" onclick="setTab(this, 'following')">Following</div>
+            <div class="top-nav-item active" onclick="setTab(this, 'foryou')">For You</div>
+        </div>
+
+        <!-- Home View -->
+        <div class="view active" id="homeView">
+            <div class="feed-container" id="feedContainer"></div>
+        </div>
+
+        <!-- Friends View -->
+        <div class="view" id="friendsView">
+            <div style="padding: 20px;">
+                <h2 style="margin-bottom: 15px;">Discover People</h2>
+                <input type="text" placeholder="Search users..." style="width: 100%; padding: 12px; border-radius: 10px; border: none; background: var(--surface); color: white; margin-bottom: 20px;" onkeyup="searchUsers(this.value)">
+            </div>
+            <div id="usersContainer"></div>
+        </div>
+
+        <!-- Inbox View -->
+        <div class="view" id="inboxView">
+            <div style="padding: 20px;"><h2>Messages</h2></div>
+            <div id="messagesContainer" style="padding: 0 20px;">
+                <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
+                    No messages yet<br>
+                    <small>Connect with friends to start chatting</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile View -->
+        <div class="view" id="profileView">
+            <div class="profile-header">
+                <img id="profileAvatar" src="" class="profile-avatar" alt="Profile">
+                
+                <div class="profile-name">
+                    <span id="profileName">User</span>
+                    <span id="verifiedIcon" class="hidden" style="color: #1DA1F2; font-size: 20px;">✓</span>
+                </div>
+                
+                <div class="profile-handle" id="profileHandle">@user</div>
+                
+                <div id="devBadgeContainer"></div>
+                
+                <div class="profile-actions">
+                    <button class="btn-small btn-light" onclick="openUpload()">Upload Video</button>
+                    <button class="btn-small btn-dark" onclick="editProfile()">Edit Profile</button>
+                    <button class="btn-small btn-dark hidden" id="devPanelBtn" onclick="openDevPanel()">Dev Panel</button>
+                    <button class="btn-small btn-dark" onclick="logout()">Logout</button>
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat">
+                        <div class="stat-value" id="statFollowing">0</div>
+                        <div class="stat-label">Following</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="statFollowers">0</div>
+                        <div class="stat-label">Followers</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="statLikes">0</div>
+                        <div class="stat-label">Likes</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="border-top: 1px solid var(--border);">
+                <div style="display: flex; border-bottom: 1px solid var(--border);">
+                    <div style="flex: 1; padding: 15px; text-align: center; border-bottom: 2px solid white; font-weight: 600;">Videos</div>
+                    <div style="flex: 1; padding: 15px; text-align: center; color: var(--text-secondary);">Liked</div>
+                </div>
+                <div class="video-grid" id="myVideosGrid"></div>
+            </div>
+        </div>
+
+        <!-- Bottom Nav -->
+        <div class="bottom-nav">
+            <div class="nav-item active" onclick="switchView('home')">
+                <span class="nav-icon">🏠</span>
+                <span>Home</span>
+            </div>
+            <div class="nav-item" onclick="switchView('friends')">
+                <span class="nav-icon">👥</span>
+                <span>Friends</span>
+            </div>
+            <div class="nav-item upload" onclick="openUpload()">
+                <div class="upload-btn">+</div>
+            </div>
+            <div class="nav-item" onclick="switchView('inbox')">
+                <span class="nav-icon">💬</span>
+                <span>Inbox</span>
+            </div>
+            <div class="nav-item" onclick="switchView('profile')">
+                <span class="nav-icon">👤</span>
+                <span>Profile</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURATION - DEV ACCOUNT SETUP
+        const CONFIG = {
+            DEV_USERNAME: 'jayjay67',        // Your username
+            DEV_PASSWORD: '2012!',           // Your password
+            DEV_EMAIL: 'jayjay67@vibe.dev',  // Internal email for system
+            STORAGE_KEY: 'vibe_app_data',
+            CURRENT_USER_KEY: 'vibe_current_user'
+        };
+
+        // State
+        let currentUser = null;
+        let appData = {
+            users: [],
+            videos: [],
+            likes: {},
+            follows: {}
+        };
+
+        // Initialize
+        window.onload = function() {
+            loadDataFromStorage();
+            ensureDevAccountExists();
+            checkSession();
+        };
+
+        // Ensure dev account exists in database
+        function ensureDevAccountExists() {
+            const existingDev = appData.users.find(u => u.isDev === true);
+            if (!existingDev) {
+                // Create dev account if not exists
+                const devUser = {
+                    id: 'dev_jayjay67',
+                    email: CONFIG.DEV_EMAIL,
+                    username: CONFIG.DEV_USERNAME,
+                    name: 'Jay Jay',
+                    passwordHash: hashPassword(CONFIG.DEV_PASSWORD),
+                    avatar: `https://ui-avatars.com/api/?name=Jay+Jay&background=00F2EA&color=000`,
+                    isDev: true,
+                    isVerified: true,
+                    createdAt: new Date().toISOString(),
+                    following: 0,
+                    followers: 999,
+                    likes: 9999
+                };
+                appData.users.push(devUser);
+                saveDataToStorage();
+                console.log('Dev account created: jayjay67');
+            }
+        }
+
+        function loadDataFromStorage() {
+            const saved = localStorage.getItem(CONFIG.STORAGE_KEY);
+            if (saved) {
+                appData = JSON.parse(saved);
+            }
+        }
+
+        function saveDataToStorage() {
+            localStorage.setItem(CONFIG.STORAGE_KEY, JSON.stringify(appData));
+        }
+
+        function checkSession() {
+            const session = sessionStorage.getItem(CONFIG.CURRENT_USER_KEY);
+            if (session) {
+                currentUser = JSON.parse(session);
+                launchApp();
+            }
+        }
+
+        // Toast System
+        function showToast(message, type = 'error') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast ' + type;
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // Password Hash
+        function hashPassword(password) {
+            let hash = 0;
+            for (let i = 0; i < password.length; i++) {
+                const char = password.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash;
+            }
+            return hash.toString();
+        }
+
+        // Dev Auto Login
+        function devAutoLogin() {
+            document.getElementById('loginEmail').value = CONFIG.DEV_USERNAME;
+            document.getElementById('loginPassword').value = CONFIG.DEV_PASSWORD;
+            login();
+        }
+
+        // Authentication
+        function login() {
+            const input = document.getElementById('loginEmail').value.trim().toLowerCase();
+            const password = document.getElementById('loginPassword').value;
+
+            if (!input || !password) {
+                showToast('Please enter username and password');
+                return;
+            }
+
+            // Check for dev account first (by username)
+            if (input === CONFIG.DEV_USERNAME.toLowerCase() && password === CONFIG.DEV_PASSWORD) {
+                const devUser = appData.users.find(u => u.isDev === true);
+                if (devUser) {
+                    currentUser = {
+                        id: devUser.id,
+                        email: devUser.email,
+                        username: devUser.username,
+                        name: devUser.name,
+                        avatar: devUser.avatar,
+                        isDev: true,
+                        isVerified: true
+                    };
+                    sessionStorage.setItem(CONFIG.CURRENT_USER_KEY, JSON.stringify(currentUser));
+                    showToast('Welcome back, Developer! ✓', 'success');
+                    launchApp();
+                    return;
+                }
+            }
+
+            // Regular user login (by email or username)
+            const user = appData.users.find(u => 
+                u.email.toLowerCase() === input || 
+                (u.username && u.username.toLowerCase() === input)
+            );
+            
+            if (!user) {
+                showToast('User not found. Please register.');
+                return;
+            }
+
+            if (user.passwordHash !== hashPassword(password)) {
+                showToast('Incorrect password');
+                return;
+            }
+
+            currentUser = {
+                id: user.id,
+                email: user.email,
+                username: user.username,
+                name: user.name,
+                avatar: user.avatar,
+                isDev: user.isDev || false,
+                isVerified: user.isVerified || false
+            };
+
+            sessionStorage.setItem(CONFIG.CURRENT_USER_KEY, JSON.stringify(currentUser));
+            showToast('Welcome back, ' + user.name + '!', 'success');
+            launchApp();
+        }
+
+        function register() {
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim().toLowerCase();
+            const password = document.getElementById('regPassword').value;
+
+            if (!name || !email || !password) {
+                showToast('Please fill all fields');
+                return;
+            }
+
+            if (password.length < 4) {
+                showToast('Password must be at least 4 characters');
+                return;
+            }
+
+            // Check if username/email taken
+            if (appData.users.find(u => u.email === email || u.username === email)) {
+                showToast('Username/Email already taken');
+                return;
+            }
+
+            // Prevent registering as dev username
+            if (email === CONFIG.DEV_USERNAME) {
+                showToast('This username is reserved');
+                return;
+            }
+
+            const newUser = {
+                id: Date.now().toString(),
+                email: email.includes('@') ? email : email + '@vibe.user',
+                username: email.includes('@') ? email.split('@')[0] : email,
+                name: name,
+                passwordHash: hashPassword(password),
+                avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random&color=fff`,
+                isDev: false,
+                isVerified: false,
+                createdAt: new Date().toISOString(),
+                following: 0,
+                followers: 0,
+                likes: 0
+            };
+
+            appData.users.push(newUser);
+            saveDataToStorage();
+            showToast('Account created! Please login.', 'success');
+            showLogin();
+        }
+
+        function showRegister() {
+            document.getElementById('loginBox').classList.add('hidden');
+            document.getElementById('registerBox').classList.remove('hidden');
+        }
+
+        function showLogin() {
+            document.getElementById('registerBox').classList.add('hidden');
+            document.getElementById('loginBox').classList.remove('hidden');
+        }
+
+        function forgotPassword() {
+            const input = prompt('Enter your username or email:');
+            if (input) {
+                const user = appData.users.find(u => 
+                    u.email.toLowerCase() === input.toLowerCase() || 
+                    u.username === input.toLowerCase()
+                );
+                if (user) {
+                    if (user.isDev) {
+                        alert('Dev Account Password: ' + CONFIG.DEV_PASSWORD);
+                    } else {
+                        alert('Password reset:\nYour password hash: ' + user.passwordHash.substring(0, 8) + '...\n\n(In a real app, an email would be sent)');
+                    }
+                } else {
+                    showToast('Account not found');
+                }
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem(CONFIG.CURRENT_USER_KEY);
+            location.reload();
+        }
+
+        // Launch App
+        function launchApp() {
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            
+            setupProfile();
+            loadFeed();
+            loadUsers();
+        }
+
+        // Profile Setup
+        function setupProfile() {
+            document.getElementById('profileName').textContent = currentUser.name;
+            const handle = currentUser.username || currentUser.email.split('@')[0];
+            document.getElementById('profileHandle').textContent = '@' + handle;
+            document.getElementById('profileAvatar').src = currentUser.avatar;
+            
+            // Show verified badge for dev
+            if (currentUser.isVerified) {
+                document.getElementById('verifiedIcon').classList.remove('hidden');
+            }
+            
+            // Show dev badge and button
+            if (currentUser.isDev) {
+                document.getElementById('devPanelBtn').classList.remove('hidden');
+                document.getElementById('devBadgeContainer').innerHTML = 
+                    '<div class="verified-tag">✓ OFFICIAL DEVELOPER</div>';
+            }
+            
+            const userData = appData.users.find(u => u.id === currentUser.id);
+            if (userData) {
+                document.getElementById('statFollowing').textContent = userData.following || 0;
+                document.getElementById('statFollowers').textContent = userData.followers || 999;
+                document.getElementById('statLikes').textContent = userData.likes || 9999;
+            }
+
+            loadMyVideos();
+        }
+
+        function loadMyVideos() {
+            const grid = document.getElementById('myVideosGrid');
+            const myVids = appData.videos.filter(v => v.userId === currentUser.id);
+            
+            if (myVids.length === 0) {
+                grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--text-secondary);">No videos yet<br>Upload your first!</div>';
+                return;
+            }
+
+            grid.innerHTML = myVids.map(v => `
+                <div class="grid-item" onclick="playVideo('${v.id}')">
+                    <video src="${v.url}" poster="${v.thumbnail || ''}"></video>
+                    <div style="position: absolute; bottom: 5px; left: 5px; font-size: 12px; color: white; text-shadow: 0 1px 2px black;">
+                        ▶ ${v.likes || 0}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Feed System
+        function loadFeed() {
+            const container = document.getElementById('feedContainer');
+            
+            if (appData.videos.length === 0) {
+                container.innerHTML = `
+                    <div class="video-item">
+                        <div style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-secondary); padding: 40px; text-align: center;">
+                            <div style="font-size: 64px; margin-bottom: 20px;">🎥</div>
+                            <h2>Welcome to Vibe!</h2>
+                            <p style="margin-top: 10px; max-width: 300px; line-height: 1.5;">Upload your first video to get started. As the developer, you have full control of the platform!</p>
+                            <button class="btn btn-primary" onclick="openUpload()" style="margin-top: 30px; max-width: 200px;">Upload Now</button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = appData.videos.map(video => `
+                <div class="video-item" data-id="${video.id}">
+                    <video class="video-player" loop playsinline src="${video.url}"></video>
+                    <div class="video-overlay">
+                        <div class="video-meta">
+                            <div class="username">
+                                <div class="username-verified">
+                                    @${video.username}
+                                    ${video.isVerified ? '<span class="verified-icon">✓</span>' : ''}
+                                </div>
+                                ${video.isDev ? '<span class="verified-badge">DEV</span>' : ''}
+                            </div>
+                            <div class="caption">${video.caption}</div>
+                        </div>
+                    </div>
+                    <div class="actions-sidebar">
+                        <div class="action-btn" onclick="viewProfile('${video.userId}')">
+                            <img src="${video.userAvatar}" style="width: 50px; height: 50px; border-radius: 50%; border: 2px solid white; object-fit: cover;">
+                        </div>
+                        <button class="action-btn ${isLiked(video.id) ? 'liked' : ''}" onclick="toggleLike(event, '${video.id}')">
+                            <div class="action-icon">❤️</div>
+                            <span>${video.likes || 0}</span>
+                        </button>
+                        <button class="action-btn" onclick="showComments('${video.id}')">
+                            <div class="action-icon">💬</div>
+                            <span>${video.comments || 0}</span>
+                        </button>
+                        <button class="action-btn" onclick="shareVideo('${video.id}')">
+                            <div class="action-icon">↗️</div>
+                            <span>Share</span>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Setup intersection observer for autoplay
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    const video = entry.target.querySelector('video');
+                    if (video) {
+                        if (entry.isIntersecting) video.play().catch(()=>{});
+                        else video.pause();
+                    }
+                });
+            }, { threshold: 0.5 });
+
+            document.querySelectorAll('.video-item').forEach(item => observer.observe(item));
+        }
+
+        function isLiked(videoId) {
+            return appData.likes[currentUser.id]?.includes(videoId);
+        }
+
+        function toggleLike(e, videoId) {
+            e.stopPropagation();
+            const video = appData.videos.find(v => v.id === videoId);
+            if (!video) return;
+
+            if (!appData.likes[currentUser.id]) {
+                appData.likes[currentUser.id] = [];
+            }
+
+            const userLikes = appData.likes[currentUser.id];
+            const index = userLikes.indexOf(videoId);
+            const btn = e.currentTarget;
+            
+            if (index > -1) {
+                userLikes.splice(index, 1);
+                video.likes--;
+                btn.classList.remove('liked');
+            } else {
+                userLikes.push(videoId);
+                video.likes++;
+                btn.classList.add('liked');
+                
+                // Increment user like count
+                const user = appData.users.find(u => u.id === currentUser.id);
+                if (user) {
+                    user.likes = (user.likes || 0) + 1;
+                }
+            }
+
+            saveDataToStorage();
+            btn.querySelector('span').textContent = video.likes;
+            setupProfile(); // Refresh stats
+        }
+
+        // User Discovery
+        function loadUsers() {
+            const container = document.getElementById('usersContainer');
+            const otherUsers = appData.users.filter(u => u.id !== currentUser.id);
+            
+            if (otherUsers.length === 0) {
+                container.innerHTML = '<div style="padding: 40px; text-align: center; color: var(--text-secondary);">No other users yet. Share the app!</div>';
+                return;
+            }
+
+            container.innerHTML = otherUsers.map(user => `
+                <div class="list-item" style="display: flex; align-items: center; padding: 15px 20px; border-bottom: 1px solid var(--border); background: ${user.isDev ? 'rgba(0, 242, 234, 0.05)' : ''};">
+                    <img src="${user.avatar}" style="width: 50px; height: 50px; border-radius: 50%; margin-right: 15px;">
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; display: flex; align-items: center; gap: 6px;">
+                            ${user.name}
+                            ${user.isVerified ? '<span style="color: #1DA1F2;">✓</span>' : ''}
+                        </div>
+                        <div style="font-size: 14px; color: var(--text-secondary);">@${user.username || user.email.split('@')[0]}</div>
+                    </div>
+                    ${user.isDev ? '<span class="badge-dev">DEVELOPER</span>' : ''}
+                    <button class="follow-btn" onclick="toggleFollowUser('${user.id}', this)" style="${isFollowing(user.id) ? 'background: transparent; border: 1px solid var(--border); color: var(--text-secondary);' : ''}">
+                        ${isFollowing(user.id) ? 'Following' : 'Follow'}
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function isFollowing(userId) {
+            return appData.follows[currentUser.id]?.includes(userId);
+        }
+
+        function toggleFollowUser(userId, btn) {
+            if (!appData.follows[currentUser.id]) {
+                appData.follows[currentUser.id] = [];
+            }
+
+            const following = appData.follows[currentUser.id];
+            const index = following.indexOf(userId);
+            const targetUser = appData.users.find(u => u.id === userId);
+            const currentUserData = appData.users.find(u => u.id === currentUser.id);
+
+            if (index > -1) {
+                following.splice(index, 1);
+                if (targetUser) targetUser.followers--;
+                if (currentUserData) currentUserData.following--;
+                btn.textContent = 'Follow';
+                btn.style.background = 'var(--primary)';
+                btn.style.color = 'white';
+                btn.style.border = 'none';
+            } else {
+                following.push(userId);
+                if (targetUser) targetUser.followers++;
+                if (currentUserData) currentUserData.following++;
+                btn.textContent = 'Following';
+                btn.style.background = 'transparent';
+                btn.style.border = '1px solid var(--border)';
+                btn.style.color = 'var(--text-secondary)';
+            }
+
+            saveDataToStorage();
+            setupProfile();
+        }
+
+        function searchUsers(query) {
+            const items = document.querySelectorAll('#usersContainer .list-item');
+            items.forEach(item => {
+                const name = item.querySelector('div div').textContent.toLowerCase();
+                item.style.display = name.includes(query.toLowerCase()) ? 'flex' : 'none';
+            });
+        }
+
+        // Video Upload
+        function openUpload() {
+            document.getElementById('uploadModal').classList.add('active');
+        }
+
+        function closeUpload() {
+            document.getElementById('uploadModal').classList.remove('active');
+        }
+
+        function processVideoUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            if (file.size > 50 * 1024 * 1024) {
+                showToast('File too large (max 50MB)');
+                return;
+            }
+
+            const status = document.getElementById('uploadStatus');
+            status.innerHTML = '<div style="color: var(--secondary);">Processing...</div>';
+
+            const videoUrl = URL.createObjectURL(file);
+            
+            const newVideo = {
+                id: Date.now().toString(),
+                userId: currentUser.id,
+                username: currentUser.username || currentUser.email.split('@')[0],
+                userAvatar: currentUser.avatar,
+                isDev: currentUser.isDev,
+                isVerified: currentUser.isVerified,
+                url: videoUrl,
+                caption: 'Check out my vibe! 🔥',
+                likes: 0,
+                comments: 0,
+                createdAt: new Date().toISOString()
+            };
+
+            appData.videos.unshift(newVideo);
+            
+            const user = appData.users.find(u => u.id === currentUser.id);
+            if (user) {
+                user.videos = (user.videos || 0) + 1;
+            }
+
+            saveDataToStorage();
+
+            setTimeout(() => {
+                status.innerHTML = '<div style="color: var(--success);">Upload complete!</div>';
+                setTimeout(() => {
+                    closeUpload();
+                    loadFeed();
+                    loadMyVideos();
+                    showToast('Video posted!', 'success');
+                    status.innerHTML = '';
+                    input.value = '';
+                }, 1000);
+            }, 500);
+        }
+
+        // Dev Panel Functions
+        function openDevPanel() {
+            if (!currentUser.isDev) {
+                showToast('Access denied');
+                return;
+            }
+            document.getElementById('devDashboard').classList.add('active');
+            updateDevStats();
+        }
+
+        function closeDevPanel() {
+            document.getElementById('devDashboard').classList.remove('active');
+        }
+
+        function updateDevStats() {
+            document.getElementById('devUserCount').textContent = appData.users.length;
+            document.getElementById('devVideoCount').textContent = appData.videos.length;
+            
+            let totalSize = appData.videos.length * 10; // Estimate 10MB each
+            document.getElementById('devStorage').textContent = totalSize + ' MB (est.)';
+
+            const userList = document.getElementById('devUserList');
+            userList.innerHTML = '<h3>User Management</h3>' + appData.users.map(u => `
+                <div class="user-item" style="${u.isDev ? 'border: 1px solid var(--secondary);' : ''}">
+                    <img src="${u.avatar}" alt="${u.name}">
+                    <div class="user-info">
+                        <div class="user-name">
+                            ${u.name}
+                            ${u.isVerified ? '<span class="badge-verified">✓ VERIFIED</span>' : ''}
+                        </div>
+                        <div class="user-email">${u.isDev ? 'DEVELOPER ACCOUNT' : u.email}</div>
+                    </div>
+                    ${u.isDev ? '<span class="badge-dev">YOU</span>' : 
+                    `<button class="delete-user" onclick="deleteUser('${u.id}')">Delete</button>`}
+                </div>
+            `).join('');
+        }
+
+        function deleteUser(userId) {
+            if (!confirm('Delete this user and all their videos?')) return;
+            
+            appData.users = appData.users.filter(u => u.id !== userId);
+            appData.videos = appData.videos.filter(v => v.userId !== userId);
+            
+            saveDataToStorage();
+            updateDevStats();
+            showToast('User deleted', 'success');
+            
+            if (document.getElementById('friendsView').classList.contains('active')) {
+                loadUsers();
+            }
+        }
+
+        function clearAllData() {
+            if (!confirm('⚠️ DELETE EVERYTHING?\n\nThis removes ALL users and videos except your developer account.\n\nCannot be undone!')) return;
+            
+            const devUser = appData.users.find(u => u.isDev);
+            const devVideos = appData.videos.filter(v => v.userId === devUser.id);
+            
+            appData = {
+                users: devUser ? [devUser] : [],
+                videos: devVideos,
+                likes: {},
+                follows: {}
+            };
+            
+            saveDataToStorage();
+            updateDevStats();
+            showToast('Database cleared. Only dev account preserved.', 'success');
+        }
+
+        // Navigation
+        function switchView(view) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            event.currentTarget.classList.add('active');
+            document.getElementById(view + 'View').classList.add('active');
+            
+            document.getElementById('topNav').style.display = view === 'home' ? 'flex' : 'none';
+        }
+
+        function setTab(element, tab) {
+            document.querySelectorAll('.top-nav-item').forEach(t => t.classList.remove('active'));
+            element.classList.add('active');
+        }
+
+        function viewProfile(userId) {
+            const user = appData.users.find(u => u.id === userId);
+            if (user) {
+                alert(`Viewing ${user.name}'s profile\n\nFollowers: ${user.followers}\nFollowing: ${user.following}\nVideos: ${user.videos || 0}`);
+            }
+        }
+
+        function editProfile() {
+            const newName = prompt('New display name:', currentUser.name);
+            if (newName && newName.trim()) {
+                currentUser.name = newName.trim();
+                const user = appData.users.find(u => u.id === currentUser.id);
+                if (user) {
+                    user.name = newName.trim();
+                    user.avatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(newName)}&background=random&color=fff`;
+                    currentUser.avatar = user.avatar;
+                    saveDataToStorage();
+                    setupProfile();
+                    showToast('Profile updated', 'success');
+                }
+            }
+        }
+
+        function showComments(videoId) {
+            alert('Comments feature coming in v2!\n\nVideo ID: ' + videoId);
+        }
+
+        function shareVideo(videoId) {
+            const url = window.location.href + '?v=' + videoId;
+            if (navigator.share) {
+                navigator.share({ title: 'Check out this Vibe!', url: url });
+            } else {
+                prompt('Copy this link:', url);
+            }
+        }
+
+        function playVideo(id) {
+            const video = appData.videos.find(v => v.id === id);
+            if (video) {
+                const win = window.open();
+                win.document.write(`<video src="${video.url}" controls autoplay style="width: 100%; height: 100vh; background: black;"></video>`);
+            }
+        }
+    </script>
+</body>
+</html>
